@@ -83,6 +83,54 @@ an old node failure is not grounds for a permanent exclusion list.
   and nonconflicting ports. Long paths can exceed the Unix socket limit. Do not
   run global `ray stop` or broad `pkill` on a node shared with other jobs.
 
+## Budget and recovery
+
+### Before spending SU
+
+1. Confirm the selected account and read `wallet "$NANO4_ACCOUNT"` on the
+   login host with the account set there. Record the timestamp and balance.
+   Get the reserve and any campaign cap from this run. Verify the current rate
+   for its resource class. Slurm's `billing` field alone cannot price a job.
+2. Allow for delayed settlement. Track each distinct allocation with
+   `sacct -X -n -P -j "$JOB_IDS" -o JobID,State,ElapsedRaw,AllocTRES`.
+   Include setup, idle time, failed attempts and paid helper jobs. Count each
+   allocation once. For a flat GPU-hour rate, estimate SU as
+   `allocated GPUs × elapsed seconds × rate / 3600`.
+3. Within one accounting window, bound available SU by the lower of the live
+   balance and the opening balance less estimated usage since opening and
+   earlier unsettled charges. This avoids subtracting settled usage twice.
+   Reconcile top-ups and refunds before resetting the window. Subtract the
+   reserve and any outstanding commitments. Apply the remaining campaign cap
+   if present. Fit the next allocation's full wall time inside this headroom.
+4. If compute nodes lack `wallet`, a lightweight login-side process can
+   atomically publish account, timestamp and balance to a private shared
+   run directory. Check account and freshness at startup and periodically.
+   Allow for unposted spending through shutdown. On stale data, bound retries
+   and stop the affected work before risking the reserve. Give the publisher
+   an expiry and tie it to the job. Report wallet readings and projected
+   debits separately.
+
+### After a disconnect or maintenance
+
+- Use one submission lock per campaign. Save a unique job name, account, run
+  directory, time and resource request before `sbatch --parsable`. Persist the
+  returned ID remotely and locally. If SSH drops, check the remote receipt,
+  then match the name, account and time in `squeue` and `sacct`. A timeout or
+  delayed accounting leaves the state unknown. Resolve it before resubmitting.
+- Check the controller, SSH forwarding, scheduler, inference endpoint and
+  output files separately. Compare timestamps and completed IDs at two
+  observations. A long decode can still be advancing. Restore a lost monitor
+  or tunnel on the existing job when possible.
+- For an authorized restart, verify the earlier allocation ended, recheck
+  funds, then resume missing work from validated checkpoints. Match input
+  hashes, model, tools and prompt versions. Keep terminal task failures in
+  the inventory. Retry transient failures with a bound and stop repeated
+  restarts without progress. Pause any recovery timer before an intentional
+  shutdown.
+- For paired evaluations track answers, eligible pairs and unique votes
+  separately. Key votes by question, comparison, order and repeat. Validate
+  each record before counting it. Report missing answers and pending retries.
+
 ## Monitor and retrieve
 
 Use `squeue` for live jobs, `sacct` for finished jobs, and explicit run paths for

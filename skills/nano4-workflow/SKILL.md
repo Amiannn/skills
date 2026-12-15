@@ -1,6 +1,6 @@
 ---
 name: nano4-workflow
-description: Connect to NCHC Nano4 with Push MFA, deploy projects, submit and monitor Slurm GPU jobs, and retrieve experiment artifacts. Use for Nano4 login, training or rollout deployment, job progress, and resource cleanup.
+description: Connect to NCHC Nano4 with Push MFA, deploy projects, submit and monitor Slurm GPU jobs, and retrieve experiment artifacts. Use for Nano4 login, deployment, SU budget checks, job progress, interrupted runs, and resource cleanup.
 ---
 
 # Nano4 workflow
@@ -11,6 +11,9 @@ This skill is framework-independent: preserve the user's training or inference s
 ## Routing
 
 - Before login, deployment, or job inspection, read [operations.md](references/operations.md).
+- For jobs with a spending limit, interrupted submissions or automatic recovery,
+  follow [Budget and recovery](references/operations.md#budget-and-recovery).
+  Carry the user's reserve across allocations and retries.
 - For recipient-specific accounts, paths, project setup, or Book Agent services,
   also read [local-site.md](references/local-site.md). Configure the recipient's
   environment instead of borrowing another user's account or filesystem paths.
@@ -35,8 +38,9 @@ This skill is framework-independent: preserve the user's training or inference s
    versions/hashes. The original project's optional workflow sync used `--delete`;
    inspect any installed wrapper before using it on a remote experiment directory.
 6. Submit only the requested workload. Set required variables on the remote side
-   before `sbatch`; local exports are not automatically forwarded by SSH. Record
-   job IDs immediately and avoid duplicate submissions after a transport timeout.
+   before `sbatch`. SSH may omit local exports. Record
+   a unique run name before submission and the job ID on receipt. Reconcile any
+   missing receipt before retrying.
 7. Distinguish pending, engine startup, first model/tool activity, saved traces,
    and validated completion. When monitoring fails, report the last confirmed
    timestamp, not a guessed current state. An SSH failure does not imply a job died.

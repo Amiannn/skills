@@ -1,4 +1,7 @@
-# Verified stack and launch configuration
+# Historical Book Agent stack and launch configuration
+
+For Video2Wiki use the [H200 serving profiles](video2wiki-h200.md).
+Keep the project-specific pins separate when reproducing earlier results.
 
 ## Provenance
 

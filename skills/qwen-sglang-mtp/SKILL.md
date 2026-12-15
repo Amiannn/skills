@@ -1,6 +1,6 @@
 ---
 name: qwen-sglang-mtp
-description: Configure and evaluate Qwen native MTP speculative decoding with SGLang, including Uni-Agent/verl rollout integration, context and memory limits, and acceptance telemetry. Use for MTP2/MTP4 setup, debugging, or throughput benchmarking.
+description: Configure and benchmark Qwen native MTP2/MTP4/MTP6 with SGLang. Use for Qwen4 or Qwen3.8 serving, H200 concurrency, context and memory limits, acceptance telemetry, and Uni-Agent/verl rollouts.
 ---
 
 # Qwen + SGLang native MTP
@@ -10,7 +10,10 @@ Qwen defaults. This skill configures inference acceleration, not RL optimization
 
 ## Required routing
 
-- Before changing launch configuration read [verified-stack.md](references/verified-stack.md).
+- For Qwen4 on H200, Video2Wiki, MTP6 or a Mamba cache bottleneck, read
+  [Video2Wiki serving and replay](references/video2wiki-h200.md).
+- For Book Agent or Uni-Agent reproduction, read
+  [the historical verified stack](references/verified-stack.md).
 - For performance comparisons, scaling, completion audits, or a slowdown read
   [measurement.md](references/measurement.md).
 - For Nano4 login/allocation use `nano4-workflow` if available. On other hardware
@@ -29,15 +32,16 @@ Qwen defaults. This skill configures inference acceleration, not RL optimization
 3. Prefer existing library features and the project's launcher. Keep patches
    narrowly version-locked; require `git apply --check` or an already-applied
    reverse check. Do not upgrade a shared environment to make a patch apply.
-4. Separate live agent-session concurrency from GPU-resident generation requests.
-   Our validated H200 configuration allowed two active requests per GPU even when
-   many agent sessions were waiting. More sessions are not automatically faster.
+4. Check client workers, router admission, resolved engine capacity and actual
+   simultaneous decode separately. Compare ordinary calls and long sequential
+   sessions. Video2Wiki uses eight slots per H200. Higher burst concurrency
+   did not consistently shorten the mixed workload.
 5. Preserve task prompt, tools, reward, sampling, model precision, and context
    policy for a decoding comparison. Treat context protocol headroom as accounting,
    not permission to silently shorten the user's reading task.
-6. Verify effective runtime settings and real output: complete tool conversations,
-   parseable tool calls, saved token IDs/masks/logprobs, and valid MTP counters.
-   Engine readiness and high GPU utilization alone are insufficient.
+6. Verify a complete model and tool round trip, finish reasons, token usage
+   and MTP counters. For training rollouts also check token IDs, masks and
+   logprobs. Report any missing telemetry.
 7. Start with a scoped smoke for an unverified configuration. Expand only to the
    authorized batch. Preserve failing traces and report the failed fraction.
    Do not infer that acceptance rate or speculative speedup improves KG quality.

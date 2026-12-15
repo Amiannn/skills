@@ -1,5 +1,9 @@
 # Completion, telemetry, and scaling
 
+For December 2026 Video2Wiki MTP4/MTP6 and actual concurrency results, including
+artifact paths and limitations, read [video2wiki-h200.md](video2wiki-h200.md).
+The Book Agent results below belong to a different stack and workload.
+
 ## Validate three separate layers
 
 1. Scheduler: job state, exit code, allocation duration, helper cleanup.
@@ -45,6 +49,10 @@ speculative path D >= V. Sum counters before computing aggregate rates, rather
 than averaging per-request percentages. Acceptance length includes the extra
 verified token; it is not the same as accepted drafts per verification.
 
+The `sglang:spec_accept_rate` and `sglang:spec_accept_length` gauges can describe
+the latest batch. Do not present a final gauge snapshot as whole-run acceptance
+or substitute it for cumulative request counters.
+
 ## Historical benchmarks and limitations
 
 Artifacts under `book-agent-lab/uni_agent_rollouts/artifacts/`:
@@ -79,6 +87,10 @@ investigate before classifying it as a model or network fault.
 - Report per-replica load, prefix/cache behavior, context lengths and live-session
   vs active-request concurrency. More live sessions can increase queueing and
   cache pressure even if GPU-resident request count remains fixed.
+- Verify engine startup capacity and observed `Decode batch, #running-req`
+  values or time-series request metrics. A `max_running_requests` value in server
+  configuration alone is insufficient. Record client concurrency and effective
+  capacity separately in comparison tables.
 - The report's active GPU utilization filters samples by memory >= 50% and
   power > 200 W. It is not the whole-job average. High active utilization is
   compatible with worse useful throughput.
